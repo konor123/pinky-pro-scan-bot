@@ -7,3 +7,5 @@ build/
 scans/
 out/pose_*.jpg
 out/ir_*.png
+out/
+**/.DS_Store
