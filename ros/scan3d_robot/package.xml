@@ -12,6 +12,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>pinky_auto</exec_depend>
   <exec_depend>pinky_sim_examples</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

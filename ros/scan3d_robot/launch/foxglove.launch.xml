@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- Foxglove 브리지(docs/specs/foxglove.md). 도메인과 탐색 범위는 실행하는 쪽 환경을 따른다:
+     scripts/robot.sh start foxglove 가 robot_scan이 떠 있으면 그 도메인(L 11, H 12, LOCALHOST)으로,
+     아니면 기본 도메인(mapping·navigation)으로 띄운다. 맥에서는 Foxglove 앱으로 ws://<로봇>:<port> 연결. -->
+<launch>
+    <arg name="port" default="8765"/>
+    <include file="$(find-pkg-share foxglove_bridge)/launch/foxglove_bridge_launch.xml">
+        <arg name="port" value="$(var port)"/>
+    </include>
+</launch>
