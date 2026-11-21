@@ -215,3 +215,27 @@ def test_concurrent_send():
     assert seen == {"a": n, "b": n}
     a.close()
     b.close()
+
+
+def test_send_after_short_recv():
+    """recv(0.2)가 남긴 짧은 소켓 한도가 큰 send를 끊지 않는다(로봇 에이전트가 같은 소켓으로 기다리고 스냅샷을 보낸다)."""
+    a, b = _pair()
+    a.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 64 * 1024)
+    b.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 64 * 1024)
+    tx, rx = protocol.Channel(a), protocol.Channel(b)
+    with pytest.raises(TimeoutError):
+        tx.recv(0.2)                      # 소켓 한도가 0.2 s로 남는다
+    data = bytes(range(256)) * 16_000     # 4 MB
+    got = {}
+
+    def slow_reader():
+        time.sleep(0.6)                   # 받는 쪽이 한도보다 오래 멈춘다(Wi-Fi 정체)
+        got["msg"] = rx.recv(10.0)
+
+    t = threading.Thread(target=slow_reader)
+    t.start()
+    tx.send({"ok": True, "depth": {"bytes": len(data)}}, [data])
+    t.join()
+    assert got["msg"][1] == [data]
+    a.close()
+    b.close()

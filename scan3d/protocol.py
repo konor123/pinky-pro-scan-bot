@@ -14,6 +14,7 @@ CTRL_PORT = 7010
 STREAM_PORT = 7011
 PAYLOAD_KEYS = ("color", "depth", "ir")
 MAX_LINE = 16 * 1024 * 1024
+SEND_TIMEOUT = 30.0  # 한 메시지를 다 보내는 한도(s). 스냅샷 6 MB도 Wi-Fi에서 넉넉하다.
 
 
 def _payload_items(obj):
@@ -64,10 +65,22 @@ class Channel:
         self._send_lock = threading.Lock()
         self._recv_lock = threading.Lock()
 
-    def send(self, obj, payloads=()):
-        data = encode(obj, payloads)
+    def send(self, obj, payloads=(), timeout=SEND_TIMEOUT):
+        """`recv`가 소켓에 남긴 짧은 한도(예: 0.2 s)와 상관없이 `timeout` 안에 끝까지 보낸다.
+
+        `sendall`은 소켓 한도가 지나면 일부만 보낸 채 멈추므로 쓰지 않는다. 한도를 넘기면 ConnectionError.
+        """
+        data = memoryview(encode(obj, payloads))
+        deadline = time.monotonic() + timeout
         with self._send_lock:
-            self.sock.sendall(data)
+            while data:
+                try:
+                    n = self.sock.send(data)
+                except socket.timeout:
+                    if time.monotonic() > deadline:
+                        raise ConnectionError(f"send timeout ({timeout} s)") from None
+                    continue
+                data = data[n:]
 
     def _fill(self, deadline):
         remaining = deadline - time.monotonic()

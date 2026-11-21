@@ -43,7 +43,7 @@
 
 ## 인터페이스
 
-- `Channel(sock)`: `send(obj, payloads=())`(여러 스레드에서 불러도 줄이 섞이지 않음), `recv(timeout) -> (obj, payloads)`(바이트 길이 규칙대로 읽고 `zlib`을 풂. 연결이 끊기면 `ConnectionError`, 시간이 지나면 `TimeoutError`)
+- `Channel(sock)`: `send(obj, payloads=(), timeout=30)`(여러 스레드에서 불러도 줄이 섞이지 않음. `recv`가 소켓에 남긴 짧은 한도와 상관없이 `timeout` 안에 끝까지 보내고, 넘기면 `ConnectionError`), `recv(timeout) -> (obj, payloads)`(바이트 길이 규칙대로 읽고 `zlib`을 풂. 연결이 끊기면 `ConnectionError`, 시간이 지나면 `TimeoutError`)
 - `connect(host, port, timeout=5.0) -> Channel`: 연결 시간 한도만 정한다. 요청별 한도는 호출하는 쪽이 `recv(timeout)`로 준다(hello 30 s, move `timeout_s` + 5 s, snapshot 30 s).
 - `encode_scan(t, angle_min, angle_inc, range_min, range_max, ranges_m) -> dict`, `decode_scan(msg) -> dict`(`ranges`는 m, 0은 `inf`)
 - `pack_snapshot(header, streams: dict[str, bytes], compress) -> (header, payloads)`
@@ -56,6 +56,7 @@
 | `test_snapshot_sizes` | 1280×720 YUY2 + 848×480 Z16 × 5 | 바이트 1,843,200 + 4,070,400 |
 | `test_zlib` | `compress=true` | 풀린 바이트가 원본과 같음, 돌려준 머리말의 `bytes`가 푼 길이이고 `zlib`이 없음 |
 | `test_timeout` | 응답 없는 서버, `recv(0.2)` | `TimeoutError` |
+| `test_send_after_short_recv` | 같은 소켓에서 `recv(0.2)`가 시간 초과된 뒤 4 MB `send`, 받는 쪽이 0.6 s 멈춤 | 끊기지 않고 바이트가 같음 |
 | `test_scan_codec` | `[0.5, inf, nan, 0.01, 20.0]`, `range_min` 0.05, `range_max` 12 | `ranges_mm` `[500, 0, 0, 0, 0]`, 되돌리면 `[0.5, inf, inf, inf, inf]` |
 | `test_korean_text` | `status` 문장 `(모든 명령 완료)` | 그대로 받음 |
 | `test_disconnect` | 줄 중간에 연결 끊김 | `ConnectionError` |
