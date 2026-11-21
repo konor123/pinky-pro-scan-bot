@@ -13,10 +13,11 @@ dependencies = [
     "open3d==0.20.0",
     "pyrealsense2==2.59.2.11152",
     "PyYAML>=6.0",
+    "foxglove-sdk==0.31.0",
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=7.4"]
+test = ["pytest>=7.4", "mcap>=1.2"]
 
 [tool.setuptools.packages.find]
 include = ["scan3d*"]
